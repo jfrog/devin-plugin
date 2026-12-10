@@ -46,6 +46,7 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 - **Devin CLI** — see [Devin docs](https://docs.devin.ai/)
 - **Devin CLI plugins enabled** for your organization (`devin plugins install` must be allowed)
 - **`JFROG_PLATFORM_URL`** — JFrog platform host only (no `https://`, no trailing `/`). Required for the bundled MCP entry.
+- **Agent Package Resolution runtime** — `node` (18+) and the `jf` CLI on `PATH`, plus a configured JFrog server (`jf config add`). Without them the SessionStart hook injects a not-ready notice instead of routing.
 - **Skill runtime** (when using the skills) — `jf` CLI, `jq`, and `curl` on `PATH`, plus a configured JFrog instance (`jf config add`). See [jfrog-skills requirements](https://github.com/jfrog/jfrog-skills/blob/main/README.md#requirements).
 
 ## Installation
@@ -100,12 +101,28 @@ reports, then restart Devin.
 | `/jfrog:jfrog-init` stopped at CLI/auth | Follow the skill prompt, then **re-run `/jfrog:jfrog-init`**. | Skip init and only export env vars. |
 | Host placeholder unresolved | Set `JFROG_PLATFORM_URL` before starting Devin, restart, re-run init. | Change the variable after Devin is already running. |
 
+## Agent Package Resolution (Preview)
+
+> **Preview Notice:** This feature is in preview and licensed under the Apache License 2.0. For clarity: This software is provided "as-is" without warranty of any kind, and without support obligations or service level commitments. Behavior, APIs, conventions, and structure may change without notice between releases. JFrog makes no guarantees of backward compatibility during the preview release cycle. Use in production environments is at your own risk.
+
+The plugin can route the packages your Devin agent installs (npm, PyPI, Maven, Go, Docker, Helm, and NuGet) through your organization's JFrog Artifactory instead of public registries. A `SessionStart` hook in [`hooks.json`](hooks.json) injects the routing policy into the session's context.
+
+Agent Package Resolution is in preview. The shipped template enables it with empty repository bindings (nothing is routed until Consent Enable or an admin adds `defaultGlobalRepos`). To get started:
+
+- **Users:** see the [User Guide](docs/package-resolution-user-guide.md).
+- **Admins:** see the [Admin Guide](docs/package-resolution-admin-guide.md).
+
+Run `/hooks` in a Devin session to confirm the JFrog `SessionStart` command is loaded. In **Devin cloud sessions** the hook runs in the background on the session VM, so the agent receives the policy on its next turn; the VM needs `node`, the `jf` CLI, and a configured JFrog server.
+
 ## Repository layout
 
 ```
 devin-plugin/
 ├── .devin-plugin/plugin.json
 ├── mcp.json                  # JFrog Platform MCP (remote HTTP + OAuth)
+├── hooks.json                # SessionStart hook (Agent Package Resolution)
+├── modules/                  # vendored from jfrog-agent-hooks (do not hand-edit)
+├── docs/                     # Agent Package Resolution user and admin guides
 ├── skills/
 │   ├── jfrog/
 │   ├── jfrog-init/
@@ -114,11 +131,23 @@ devin-plugin/
 │   ├── jfrog-setup-package-managers/
 │   ├── jfrog-reference-architecture/
 │   └── jfrog-package-curation/
-├── .github/scripts/          # sync-skills vendoring
+├── .github/scripts/          # sync-skills and sync-modules vendoring
 ├── LICENSE
 ├── README.md
 └── VENDOR.md
 ```
+
+### Updating the vendored modules
+
+The `modules/` tree is vendored from GHE `jfrog-agent-hooks` at the pin in
+[`.github/scripts/sync-modules-vendor.json`](.github/scripts/sync-modules-vendor.json).
+Automated `chore/sync-modules-v*` PRs replace that tree and bump the plugin version. To refresh locally:
+
+```bash
+JFROG_AGENT_HOOKS_PATH=/path/to/jfrog-agent-hooks node .github/scripts/sync-modules.mjs
+```
+
+Do not hand-edit files under `modules/`. `hooks.json` is owned by this repo and is not part of the vendor slice.
 
 ## Validate locally
 

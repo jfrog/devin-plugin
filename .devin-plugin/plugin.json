@@ -1,8 +1,8 @@
 {
   "name": "jfrog",
   "displayName": "JFrog Platform",
-  "version": "0.3.13",
-  "description": "Official JFrog plugin for Devin. Ships the JFrog skills bundle (platform ops, init, MCP management, AI Catalog, package safety, reference architecture, package-manager setup) and registers the JFrog Platform MCP server (remote HTTP + OAuth).",
+  "version": "0.4.0",
+  "description": "Official JFrog plugin for Devin. Ships the JFrog skills bundle (platform ops, init, MCP management, AI Catalog, package safety, reference architecture, package-manager setup), registers the JFrog Platform MCP server (remote HTTP + OAuth), and adds an Agent Package Resolution SessionStart hook.",
   "author": {
     "name": "JFrog Ltd.",
     "email": "devrel@jfrog.com",
@@ -22,7 +22,8 @@
     "curation",
     "agent-guard",
     "ai-catalog",
-    "mcp"
+    "mcp",
+    "package-resolution"
   ],
   "mcpServers": "mcp.json"
 }

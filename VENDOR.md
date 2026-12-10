@@ -12,7 +12,19 @@ Included directories (as of the pinned release): `jfrog/`, `jfrog-init/`, `jfrog
 
 The README deliberately omits release numbers. The manifest and GitHub tags/releases are the authoritative plugin-version sources; the vendor configuration is the authoritative skills pin.
 
-## Refreshing
+## Vendored modules
+
+The `modules/` tree (the Agent Package Resolution hook runtime) is vendored from **jfrog-agent-hooks** (GHE).
+
+| | |
+| --- | --- |
+| **Repository** | `JFROG/jfrog-agent-hooks` on github.jfrog.info |
+| **Pinned release** | see `pin` in [`.github/scripts/sync-modules-vendor.json`](.github/scripts/sync-modules-vendor.json) |
+| **Entry point** | `modules/devin-session-start.mjs`, registered by [`hooks.json`](hooks.json) |
+
+Each jfrog-agent-hooks release opens a `chore/sync-modules-v<version>` PR here that replaces `modules/`, updates the pin, and patch-bumps the plugin version. `hooks.json` is owned by this repo. To refresh by hand, see [Updating the vendored modules](README.md#updating-the-vendored-modules).
+
+## Refreshing skills
 
 When the upstream repo publishes a new release, refresh the vendored tree via a PR that:
 

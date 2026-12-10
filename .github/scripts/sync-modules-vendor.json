@@ -1,0 +1,7 @@
+{
+  "repo": "JFROG/jfrog-agent-hooks",
+  "pin": null,
+  "paths": [
+    "modules"
+  ]
+}
