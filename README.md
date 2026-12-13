@@ -46,6 +46,7 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 - **Devin CLI** — see [Devin docs](https://docs.devin.ai/)
 - **Devin CLI plugins enabled** for your organization (`devin plugins install` must be allowed)
 - **`JFROG_PLATFORM_URL`** — JFrog platform host only (no `https://`, no trailing `/`). Required for the bundled MCP entry.
+- **Agent Package Resolution runtime** — `node` (18+) and the `jf` CLI on `PATH`, plus a configured JFrog server (`jf config add`). Without them the SessionStart hook injects a not-ready notice instead of routing.
 - **Skill runtime** (when using the skills) — `jf` CLI, `jq`, and `curl` on `PATH`, plus a configured JFrog instance (`jf config add`). See [jfrog-skills requirements](https://github.com/jfrog/jfrog-skills/blob/main/README.md#requirements).
 
 ## Installation
@@ -100,7 +101,71 @@ reports, then restart Devin.
 | `/jfrog:jfrog-init` stopped at CLI/auth | Follow the skill prompt, then **re-run `/jfrog:jfrog-init`**. | Skip init and only export env vars. |
 | Host placeholder unresolved | Set `JFROG_PLATFORM_URL` before starting Devin, restart, re-run init. | Change the variable after Devin is already running. |
 
-## Telemetry
+## Agent Package Resolution (Preview)
+
+> **Preview Notice:** This feature is in preview and licensed under the Apache License 2.0. For clarity: This software is provided "as-is" without warranty of any kind, and without support obligations or service level commitments. Behavior, APIs, conventions, and structure may change without notice between releases. JFrog makes no guarantees of backward compatibility during the preview release cycle. Use in production environments is at your own risk.
+
+The plugin can route the packages your Devin agent installs (npm, PyPI, Maven, Go, Docker, Helm, and NuGet) through your organization's JFrog Artifactory instead of public registries. A `SessionStart` hook in [`hooks.json`](hooks.json) injects the routing policy into the session's context.
+
+Agent Package Resolution is in preview. The shipped template enables it with empty repository bindings (nothing is routed until Consent Enable or an admin adds `defaultGlobalRepos`). To get started:
+
+- **Users:** see the [User Guide](docs/package-resolution-user-guide.md).
+- **Admins:** see the [Admin Guide](docs/package-resolution-admin-guide.md).
+
+Run `/hooks` in a Devin session to confirm the JFrog `SessionStart` command is loaded. In **Devin cloud sessions** the hook runs in the background on the session VM, so the agent receives the policy on its next turn; the VM needs `node`, the `jf` CLI, and a configured JFrog server.
+
+### Usage
+
+When Agent Package Resolution is enabled and configured, no special prompt syntax is required. Ask the agent to install or use a package as you normally would, and the plugin routes supported package operations through your organization's Artifactory.
+
+| Ask the agent…                         | What happens                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| "Add `lodash` to this project."        | Resolves the npm package through the configured Artifactory repository.  |
+| "Add Excel file import to this app."   | The agent selects a suitable package and resolves it through the configured Artifactory repository. |
+| "Pull the `alpine` Docker image."      | Pulls the image through the configured Artifactory Docker repository.    |
+
+## Plugin telemetry
+
+The plugin reports a small lifecycle event so JFrog can count installs per harness and
+version. This is separate from JFrog CLI usage reporting; each has its own switch.
+
+**When it runs.** At session start, from a hidden background process that never delays the
+session and prints nothing. At most one event per session: `install` the first time,
+`update` after the plugin or hooks version changes, otherwise `active` at most once a day.
+
+**What it sends.** The event type, a random install ID (one per OS user), the harness, the
+plugin and hooks versions (on `update`, also the previous ones), the OS family, how the
+JFrog Platform URL was found, and a reason code. When the event goes to the JFrog endpoint
+below, it also carries your JFrog Platform's host name (without the port), if there is one.
+It does not send prompts, code, file paths, usernames, emails or tokens.
+
+**Skill usage events.** A skill can also report how far a run got, so JFrog can see where
+it stops: `start` when the skill begins, `step` events as it passes its main steps, and
+`end` with an outcome (`success`, `stopped` or `error`). Today only `/jfrog-init` reports
+(steps `jf_cli` and `jf_config`, and `end` when the AI Governance server is saved); other
+skills will use the same events. Each event carries the skill name, the action, the step,
+outcome and reason code (if any), a random ID for that run, the install ID, the harness,
+the skills and plugin versions, the OS family and, on the JFrog endpoint below, your JFrog
+Platform's host name. They never carry prompts, code, file paths or command output. They
+go to the same places as the lifecycle event (route `/wingman/api/v1/telemetry/skill-usage`),
+and the same switches turn them off. Each skill's run ID is kept in
+`~/.jfrog/telemetry/skill-run-<skill>-v1.json`.
+
+**Where it goes.** Your JFrog Platform first (`JFROG_URL`, `JF_URL`, the JFrog CLI default
+server, or `telemetry.jpdUrl` in `~/.jfrog/agents-conf.json`). If none is found, or your
+JFrog Platform can't be reached or turns the event away, it goes to a JFrog endpoint in the
+EU (`https://pluginmetrics.jfrog.io`). The anonymous send honors `HTTPS_PROXY` and
+`NO_PROXY`.
+
+**Local files.** `~/.jfrog/telemetry/` (install ID, per-harness receipt and backoff state).
+
+**Turn it off.** Set any one of `JF_AGENT_TELEMETRY_DISABLE=1`, `DO_NOT_TRACK=1`, or
+`"telemetry": { "enabled": false }` in `~/.jfrog/agents-conf.json`. With telemetry off, no
+event is sent and no background process starts.
+
+Full details: [Plugin telemetry](docs/plugin-telemetry.md).
+
+## Skill telemetry
 
 Some JFrog skills report a small usage event while they run, so JFrog can see which skills
 are used and where a run stops. Today `jfrog-init` and `jfrog-setup-package-managers`
@@ -145,6 +210,9 @@ starts.
 devin-plugin/
 ├── .devin-plugin/plugin.json
 ├── mcp.json                  # JFrog Platform MCP (remote HTTP + OAuth)
+├── hooks.json                # SessionStart hook (Agent Package Resolution)
+├── modules/                  # vendored from jfrog-agent-hooks (do not hand-edit)
+├── docs/                     # Agent Package Resolution guides and plugin telemetry
 ├── skills/
 │   ├── jfrog/
 │   ├── jfrog-init/
@@ -153,11 +221,23 @@ devin-plugin/
 │   ├── jfrog-setup-package-managers/
 │   ├── jfrog-reference-architecture/
 │   └── jfrog-package-curation/
-├── .github/scripts/          # sync-skills vendoring
+├── .github/scripts/          # sync-skills and sync-modules vendoring
 ├── LICENSE
 ├── README.md
 └── VENDOR.md
 ```
+
+### Updating the vendored modules
+
+The `modules/` tree is vendored from GHE `jfrog-agent-hooks` at the pin in
+[`.github/scripts/sync-modules-vendor.json`](.github/scripts/sync-modules-vendor.json).
+Automated `chore/sync-modules-v*` PRs replace that tree and bump the plugin version. To refresh locally:
+
+```bash
+JFROG_AGENT_HOOKS_PATH=/path/to/jfrog-agent-hooks node .github/scripts/sync-modules.mjs
+```
+
+Do not hand-edit files under `modules/`. `hooks.json` is owned by this repo and is not part of the vendor slice.
 
 ## Validate locally
 

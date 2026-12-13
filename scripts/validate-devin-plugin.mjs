@@ -103,6 +103,39 @@ async function validateSkills(pluginDir, pluginName) {
   }
 }
 
+// Devin loads a root hooks.json: a bare event map. Every command that runs a
+// script under ${DEVIN_PLUGIN_ROOT} must point at a file this repo ships;
+// Devin tracks the default branch, so a missing script would reach users.
+async function validateHooks(pluginDir) {
+  const hooksPath = path.join(pluginDir, "hooks.json");
+  if (!(await pathExists(hooksPath))) return;
+  const hooks = await readJsonFile(hooksPath, "Hooks (hooks.json)");
+  if (!hooks) return;
+  if (typeof hooks !== "object" || Array.isArray(hooks) || "hooks" in hooks) {
+    addError(`hooks.json must be a bare event map (no "hooks" wrapper).`);
+    return;
+  }
+  for (const [event, groups] of Object.entries(hooks)) {
+    if (!Array.isArray(groups)) {
+      addError(`hooks.json: "${event}" must be an array of matcher groups.`);
+      continue;
+    }
+    for (const group of groups) {
+      for (const hook of group?.hooks ?? []) {
+        if (hook?.type !== "command" || typeof hook.command !== "string") {
+          addError(`hooks.json: "${event}" has a hook without a command string.`);
+          continue;
+        }
+        for (const m of hook.command.matchAll(/\$\{DEVIN_PLUGIN_ROOT\}\/([^"'\s]+)/g)) {
+          if (!(await pathExists(path.join(pluginDir, m[1])))) {
+            addError(`hooks.json: "${event}" runs ${m[1]}, which does not exist in this repo.`);
+          }
+        }
+      }
+    }
+  }
+}
+
 async function main() {
   const manifestPath = path.join(repoRoot, ".devin-plugin", "plugin.json");
   const pluginManifest = await readJsonFile(manifestPath, "Plugin manifest (.devin-plugin/plugin.json)");
@@ -119,6 +152,7 @@ async function main() {
   }
 
   await validateSkills(repoRoot, pluginName);
+  await validateHooks(repoRoot);
 
   summarizeAndExit();
 }

@@ -1,0 +1,14 @@
+{
+  "SessionStart": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "node \"${DEVIN_PLUGIN_ROOT}/modules/devin-session-start.mjs\" package-resolution",
+          "timeout": 7
+        }
+      ]
+    }
+  ]
+}
