@@ -1,6 +1,6 @@
 # Agent Package Resolution: Admin Guide (Preview)
 
-Route AI-assisted package installs through your JFrog Artifactory repositories when developers use the **JFrog plugin** for Devin.
+Route AI-assisted package installs through your JFrog Artifactory repositories when developers use the **JFrog plugin** for Cursor, Claude Code, VS Code, Codex, or Devin.
 
 Agent Package Resolution runs at the start of each agent session. When enabled, it injects routing policy and resolved Artifactory URLs into the session so the agent prefers your repositories over public registries. Durable enforcement still comes from **package manager configuration** (`jf setup`) and **JFrog Curation** on the server.
 
@@ -20,6 +20,14 @@ This guide is for **platform administrators** and **developers** onboarding the 
 | 4    | **Devin:** after install, start a new session and run `/hooks` to confirm the JFrog SessionStart command is loaded. In cloud sessions the policy arrives on the agent's second turn (see below) |
 | 5    | Start a **new agent session** — missing config is created, then policy and URLs are injected once per session               |
 
+The shipped template turns Agent Package Resolution **on** (`enabled: true`) with empty `defaultGlobalRepos`. Nothing is routed until Consent Enable or an administrator adds bindings. `JF_AGENT_PACKAGE_RESOLUTION_DISABLE=1` always keeps it off, and so does `enabled: false` — in your own `agents-conf.json` or in the plugin's auto-created default file (one exception for very old default files: see below).
+
+**At a glance:**
+
+- **Default:** on, but routes nothing until you add repositories.
+- **To route installs:** add repository keys under `defaultGlobalRepos` (org config or Consent Enable).
+- **To turn it off org-wide:** deploy your own `agents-conf.json` with `"enabled": false` (see [Turning Agent Package Resolution off](#turning-agent-package-resolution-off-admins)). Setting `"enabled": false` in the plugin's default file also sticks, and the plugin then adds `"onboardingPrompt": "off"` so the setup offers stop too.
+
 ### Devin install and the SessionStart hook
 
 Install the plugin with `devin plugins install jfrog/devin-plugin -y` (personal scope), or have an organization or enterprise admin install it from **Customize → Plugins** so every member gets it. The plugin's root `hooks.json` registers one `SessionStart` command:
@@ -28,7 +36,7 @@ Install the plugin with `devin plugins install jfrog/devin-plugin -y` (personal 
 node "${DEVIN_PLUGIN_ROOT}/modules/devin-session-start.mjs" package-resolution
 ```
 
-Devin runs plugin hooks with no separate trust step. Run `/hooks` in a new Devin session to confirm the command is loaded and labeled with the `jfrog` plugin.
+Devin's docs describe no separate trust step for plugin hooks. Run `/hooks` in a new Devin session to confirm the command is loaded and labeled with the `jfrog` plugin.
 
 - **Devin CLI and Desktop:** the hook runs before the first turn and again when a saved session resumes. The agent has the policy from its first turn.
 - **Devin cloud sessions:** the hook runs on the session VM once the agent and the VM are both up, in the background. The agent picks the policy up on its **next turn**, not its first. Every wake from sleep is a resume, so the hook runs again. The VM needs `node`, the `jf` CLI, and a configured JFrog server (`jf config add`) for routing to resolve; without them the hook injects the not-ready notice instead.
@@ -127,9 +135,11 @@ node <plugin>/modules/package-resolution/scripts/print-policy.mjs
 `set-repo` changes that one entry for every project on the machine. It refuses, and leaves the file as it was, when:
 
 - the current key works in sessions (including a non-virtual repo of the right type, or a repo with no package type);
-- the current key could not be checked (401/403, server error, unreachable): fix `jf` credentials or connectivity instead;
+- the current key could not be checked (401/403, server error, unreachable): fix `jf` credentials or connectivity instead. An HTTP 400 is different: the server answered, but did not find or accept the key. Check that the default server is the right one (below); if it is, correct the key in `defaultGlobalRepos` by hand;
 - the new key is not a virtual repository of that package type, or contains characters other than letters, digits, `.`, `_`, `-`;
 - Agent Package Resolution is off, including under `JF_AGENT_PACKAGE_RESOLUTION_DISABLE=1`.
+
+The keys carry no server: sessions check them on the `jf` default server, which the policy names in a **Checked on** line. When the keys exist on another JFrog server, `set-repo` is the wrong fix. Make that server the default (`jf config use <server-id>`), then run `print-policy.mjs`. For a missing key the policy tells the agent to ask you about this before any Repair. For an HTTP 400 there is no Repair: an **Other server?** line sends the agent to the setup skill's "Key on another server" section, which asks you about the server and keeps the key. The agent never switches servers itself.
 
 ### Usage telemetry
 
@@ -272,7 +282,7 @@ The injected `package-resolution.md` template includes hard rules the agent must
 | Unresolved PM         | Decision step 1 — do not run the original command; invoke setup first                                                                                                                                                           |
 | 401/403               | Decision step 6 — setup skill; never raw `docker login` / `npm login` / `pip config`                                                                                                                                            |
 | No public bypass      | Refuse; offer the **next allowed Decision step** (not a rewrite that step 4 forbids)                                                                                                                                            |
-| No delegation bypass  | Refuse launching a child agent unless it receives trusted `sessionStart` injection of this policy                                                                                                                               |
+| No delegation bypass  | Refuse launching a child agent unless it receives trusted `sessionStart` injection of this policy; the refusal names the governed installs in the child's task                                                                                                                               |
 | Agent Guard bootstrap | Exception to Decision step 4 **and** hard rule #7: installing `@jfrog/agent-guard` alone may keep that package's specified registry even when a governed manifest is unbound                                                    |
 | Docker                | Rewrite bare and public-host `docker pull` refs with the resolved JFrog docker row; leave `localhost` and private/internal hosts unchanged                                                                                      |
 | Manifest unbound      | Decision step 4 — durable `jf setup` + workspace binding before treating the install as done when a **governed** manifest is present and autoSetup did not already handle the PM                                                |
@@ -547,6 +557,7 @@ The status file records what APR did. It doesn't re-check your package-manager c
 
 | Symptom                                 | What to check                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not sure the plugin is running          | See [Confirm it's installed](#confirm-its-installed): start a new Devin session, then check `lastFiredAt` and `mode` in `~/.jfrog/skills-cache/apr-status-v1.json`                                                                                                                                                                                                   |
 | No routing policy in the agent          | `packageResolution.enabled` is `true` in `~/.jfrog/agents-conf.json`, then run `node <plugin>/modules/package-resolution/scripts/print-policy.mjs` to load the policy                                                                                                                                                                                          |
 | “Routing not ready” notice              | Install and configure `jf` (`jf config add`). Env vars alone (`JFROG_ACCESS_TOKEN`, `JFROG_URL`) will **not** clear this. Optional: set `JFROG_PLATFORM_URL` so the notice shows your platform hostname. After configuring `jf`, run the notice's refresh command (`node <plugin>/modules/package-resolution/scripts/print-policy.mjs`) or start a new session |
 | Policy still off despite enabled config | `JF_AGENT_PACKAGE_RESOLUTION_DISABLE=1` in the IDE environment                                                                                                                                                                                                                                                                                                 |
