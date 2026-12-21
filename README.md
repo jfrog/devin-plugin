@@ -24,7 +24,7 @@ Skill content is vendored under `skills/` — see [VENDOR.md](VENDOR.md).
 
 ## JFrog MCP
 
-The plugin registers this MCP server (declared in `mcp.json` and referenced from `.devin-plugin/plugin.json`):
+The plugin registers this MCP server (declared in `mcp.json` and referenced from `.devin-plugin/plugin.json`; shown here without its `X-Agent-Plugin` header):
 
 ```json
 {

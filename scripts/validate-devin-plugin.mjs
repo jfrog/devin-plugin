@@ -137,8 +137,8 @@ async function validateHooks(pluginDir) {
 }
 
 // The jfrog MCP entry marks its calls with one fixed header, so the JFrog MCP
-// server can tell them from hand-added entries. The value never changes: any
-// change to it makes every user sign in to the MCP server again.
+// server can tell them from hand-added entries. Never change the value: the
+// JFrog MCP server would count it as "other".
 async function validateMcpHeader(pluginDir) {
   const mcp = await readJsonFile(path.join(pluginDir, "mcp.json"), "MCP config (mcp.json)");
   if (!mcp) return;
