@@ -36,6 +36,7 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 }
 ```
 
+- When the plugin calls the JFrog MCP server, it adds an `X-Agent-Plugin` header with the name of your coding agent.
 - Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin.
 - Set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin CLI / Devin Local so `${env:JFROG_PLATFORM_URL}` resolves.
 - On first use, authenticate if prompted, or run: `devin mcp login jfrog`
