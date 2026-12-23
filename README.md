@@ -30,22 +30,24 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 {
   "mcpServers": {
     "jfrog": {
-      "url": "https://${env:JFROG_PLATFORM_URL}/mcp"
+      "url": "https://${JFROG_PLATFORM_URL}/mcp",
+      "tokenScope": "user"
     }
   }
 }
 ```
 
-- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin.
-- Set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin CLI / Devin Local so `${env:JFROG_PLATFORM_URL}` resolves.
-- On first use, authenticate if prompted, or run: `devin mcp login jfrog`
+- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin. `"tokenScope": "user"` makes each member sign in with their own JFrog account when the plugin is installed for a whole organization.
+- **Devin CLI / Devin Local:** set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin so `${JFROG_PLATFORM_URL}` resolves. On first use, authenticate if prompted, or run: `devin mcp login jfrog`
+- **Devin cloud sessions:** enter the same host in the Connect form of the plugin's MCP server in Devin, then sign in. A session secret with the same name is not used.
+- A JFrog Platform admin must enable the JFrog MCP Server first.
 - Plugin MCP tools are available in-session; they may not appear in the MCP settings UI yet.
 
 ## Prerequisites
 
 - **Devin CLI** — see [Devin docs](https://docs.devin.ai/)
 - **Devin CLI plugins enabled** for your organization (`devin plugins install` must be allowed)
-- **`JFROG_PLATFORM_URL`** — JFrog platform host only (no `https://`, no trailing `/`). Required for the bundled MCP entry.
+- **`JFROG_PLATFORM_URL`** — JFrog platform host only (no `https://`, no trailing `/`). Required for the bundled MCP entry. In cloud sessions, enter it in the Connect form instead.
 - **Agent Package Resolution runtime** — `node` (20+) and the `jf` CLI on `PATH`, plus a configured JFrog server (`jf config add`). Without `node` the SessionStart hook does not run, and the session continues without the routing policy. Without `jf` or a configured server, the hook injects a not-ready notice instead of routing.
 - **Skill runtime** (when using the skills) — `jf` CLI, `jq`, and `curl` on `PATH`, plus a configured JFrog instance (`jf config add`). See [jfrog-skills requirements](https://github.com/jfrog/jfrog-skills/blob/main/README.md#requirements).
 
@@ -65,11 +67,11 @@ Then, in a Devin session, run initialization:
 resolution, and AI Catalog entitlement, and walks you through anything missing.
 Restart Devin afterwards so the MCP entry reloads.
 
-`JFROG_PLATFORM_URL` must be set in the environment that launches Devin **before**
-you start the session, because `mcp.json` resolves `${env:JFROG_PLATFORM_URL}` at
-launch. Setting it mid-session, or setting other JFrog variables afterwards, does
-not repair a failed initialization — fix the reported step and re-run
-`/jfrog:jfrog-init`.
+On your computer, `JFROG_PLATFORM_URL` must be set in the environment that launches
+Devin **before** you start the session, because `mcp.json` resolves
+`${JFROG_PLATFORM_URL}` at launch. Setting it mid-session, or setting other
+JFrog variables afterwards, does not repair a failed initialization — fix the
+reported step and re-run `/jfrog:jfrog-init`.
 
 ## Verify
 
@@ -171,6 +173,7 @@ Full details: [Plugin telemetry](docs/plugin-telemetry.md).
 devin-plugin/
 ├── .devin-plugin/plugin.json
 ├── mcp.json                  # JFrog Platform MCP (remote HTTP + OAuth)
+├── assets/logo.svg           # logo for the plugin card
 ├── hooks.json                # SessionStart hook (Agent Package Resolution)
 ├── modules/                  # vendored from jfrog-agent-hooks (do not hand-edit)
 ├── docs/                     # Agent Package Resolution guides and plugin telemetry

@@ -136,6 +136,21 @@ async function validateHooks(pluginDir) {
   }
 }
 
+// Devin documents only ${NAME} for a plugin's MCP address: the Connect form fills
+// it in cloud sessions. Its marketplace validator rejects ${env:NAME}.
+async function validateMcpServers(pluginDir, manifest) {
+  if (typeof manifest.mcpServers !== "string") return;
+  const mcp = await readJsonFile(path.join(pluginDir, manifest.mcpServers), "MCP config");
+  if (!mcp) return;
+  for (const [name, server] of Object.entries(mcp.mcpServers ?? {})) {
+    for (const m of String(server?.url ?? "").matchAll(/\$\{([^}]*)\}/g)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*(:-.*)?$/.test(m[1])) {
+        addError(`${manifest.mcpServers}: "${name}" url uses ${m[0]}; use \${NAME}.`);
+      }
+    }
+  }
+}
+
 async function main() {
   const manifestPath = path.join(repoRoot, ".devin-plugin", "plugin.json");
   const pluginManifest = await readJsonFile(manifestPath, "Plugin manifest (.devin-plugin/plugin.json)");
@@ -153,6 +168,7 @@ async function main() {
 
   await validateSkills(repoRoot, pluginName);
   await validateHooks(repoRoot);
+  await validateMcpServers(repoRoot, pluginManifest);
 
   summarizeAndExit();
 }
