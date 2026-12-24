@@ -16,7 +16,11 @@ All contributors must sign the [JFrog CLA](https://jfrog.com/cla/) before contri
 node scripts/validate-devin-plugin.mjs
 ```
 
-This checks `.devin-plugin/plugin.json` and skill frontmatter.
+This checks `.devin-plugin/plugin.json`, the logo path, skill frontmatter, `hooks.json`, and the variables in the MCP address. If you change the validator, also run its tests:
+
+```bash
+node --test scripts/validate-devin-plugin.test.mjs
+```
 
 4. **Test** by installing the plugin from the repository root (the repo root **is** the plugin root):
 

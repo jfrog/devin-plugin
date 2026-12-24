@@ -1,8 +1,18 @@
 {
   "name": "jfrog",
   "displayName": "JFrog Platform",
-  "version": "0.3.19",
-  "description": "Official JFrog plugin for Devin. Ships the JFrog skills bundle (platform ops, init, MCP management, AI Catalog, package safety, reference architecture, package-manager setup), registers the JFrog Platform MCP server (remote HTTP + OAuth), and adds an Agent Package Resolution SessionStart hook.",
+  "version": "0.3.20",
+  "description": "Manage artifacts, check packages for security risks, and install dependencies through your own JFrog Artifactory",
+  "shortDescription": "Artifacts and software supply chain",
+  "setup": {
+    "notice": "Enter only your JFrog Platform host, for example mycompany.jfrog.io. The skills and package routing also need Node.js 20 or later and the JFrog CLI on the machine where Devin runs.",
+    "steps": [
+      "Ask your JFrog Platform admin to enable the JFrog MCP Server",
+      "Install Node.js 20 or later and the JFrog CLI on your computer, or add them to your Devin environment for cloud sessions",
+      "Add your JFrog Platform to the JFrog CLI with `jf config add`",
+      "Start a new session and run `/jfrog:jfrog-init` to check the setup"
+    ]
+  },
   "author": {
     "name": "JFrog Ltd.",
     "email": "devrel@jfrog.com",
@@ -11,6 +21,7 @@
   "homepage": "https://jfrog.com",
   "repository": "https://github.com/jfrog/devin-plugin",
   "license": "Apache-2.0",
+  "logo": "assets/logo.svg",
   "keywords": [
     "jfrog",
     "artifactory",
