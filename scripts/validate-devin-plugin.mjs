@@ -136,6 +136,18 @@ async function validateHooks(pluginDir) {
   }
 }
 
+// The jfrog MCP entry marks its calls with one fixed header, so the JFrog MCP
+// server can tell them from hand-added entries. Never change the value: the
+// JFrog MCP server would count it as "other".
+async function validateMcpHeader(pluginDir) {
+  const mcp = await readJsonFile(path.join(pluginDir, "mcp.json"), "MCP config (mcp.json)");
+  if (!mcp) return;
+  const value = mcp.mcpServers?.jfrog?.headers?.["X-Agent-Plugin"];
+  if (value !== "devin") {
+    addError(`mcp.json: the jfrog server must send the header "X-Agent-Plugin: devin" (found ${JSON.stringify(value)}).`);
+  }
+}
+
 async function main() {
   const manifestPath = path.join(repoRoot, ".devin-plugin", "plugin.json");
   const pluginManifest = await readJsonFile(manifestPath, "Plugin manifest (.devin-plugin/plugin.json)");
@@ -153,6 +165,7 @@ async function main() {
 
   await validateSkills(repoRoot, pluginName);
   await validateHooks(repoRoot);
+  await validateMcpHeader(repoRoot);
 
   summarizeAndExit();
 }
