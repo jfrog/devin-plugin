@@ -136,17 +136,36 @@ async function validateHooks(pluginDir) {
   }
 }
 
-// Devin documents only ${NAME} for a plugin's MCP address: the Connect form fills
-// it in cloud sessions. Its marketplace validator rejects ${env:NAME}.
-async function validateMcpServers(pluginDir, manifest) {
-  if (typeof manifest.mcpServers !== "string") return;
-  const mcp = await readJsonFile(path.join(pluginDir, manifest.mcpServers), "MCP config");
-  if (!mcp) return;
-  for (const [name, server] of Object.entries(mcp.mcpServers ?? {})) {
-    for (const m of String(server?.url ?? "").matchAll(/\$\{([^}]*)\}/g)) {
-      if (!/^[A-Za-z_][A-Za-z0-9_]*(:-.*)?$/.test(m[1])) {
-        addError(`${manifest.mcpServers}: "${name}" url uses ${m[0]}; use \${NAME}.`);
-      }
+async function validateLogo(pluginDir, logo) {
+  if (logo === undefined || /^https?:\/\//.test(logo)) return;
+  if (!(await pathExists(path.join(pluginDir, String(logo))))) {
+    addError(`"logo" in plugin.json points to a missing file: ${logo}`);
+  }
+}
+
+// Devin documents only ${NAME} and ${NAME:-default} in a plugin's MCP address: the
+// Connect form fills them in cloud sessions. Our other plugins use other spellings,
+// so anything left that looks like a variable is an error.
+async function validateMcpServers(pluginDir, declared) {
+  let servers = declared;
+  if (typeof declared === "string") {
+    const mcp = await readJsonFile(path.join(pluginDir, declared), "MCP config");
+    if (!mcp) return;
+    servers = mcp.mcpServers;
+  }
+  const entries = Object.entries(servers ?? {});
+  if (entries.length === 0) {
+    addError(`No MCP servers found: expected an "mcpServers" map.`);
+  }
+  for (const [name, server] of entries) {
+    if (server?.command) continue;
+    if (typeof server?.url !== "string") {
+      addError(`MCP server "${name}" needs a url or a command.`);
+      continue;
+    }
+    const rest = server.url.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*(:-[^}]*)?\}/g, "");
+    if (/[${}<>]/.test(rest)) {
+      addError(`MCP server "${name}": write variables in the url as \${NAME}, found ${server.url}`);
     }
   }
 }
@@ -168,7 +187,8 @@ async function main() {
 
   await validateSkills(repoRoot, pluginName);
   await validateHooks(repoRoot);
-  await validateMcpServers(repoRoot, pluginManifest);
+  await validateLogo(repoRoot, pluginManifest.logo);
+  await validateMcpServers(repoRoot, pluginManifest.mcpServers);
 
   summarizeAndExit();
 }

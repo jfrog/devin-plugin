@@ -37,7 +37,7 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 }
 ```
 
-- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin. `"tokenScope": "user"` makes each member sign in with their own JFrog account when the plugin is installed for a whole organization.
+- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin. When the plugin is installed for a whole organization, `"tokenScope": "user"` sets the default access to each member signing in with their own JFrog account.
 - **Devin CLI / Devin Local:** set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin so `${JFROG_PLATFORM_URL}` resolves. On first use, authenticate if prompted, or run: `devin mcp login jfrog`
 - **Devin cloud sessions:** enter the same host in the Connect form of the plugin's MCP server in Devin, then sign in. A session secret with the same name is not used.
 - A JFrog Platform admin must enable the JFrog MCP Server first.
@@ -101,7 +101,7 @@ reports, then restart Devin.
 | --- | --- | --- |
 | MCP missing after install | Confirm `JFROG_PLATFORM_URL` is set in the **launch** environment, re-run `/jfrog:jfrog-init`, complete `devin mcp login jfrog`, restart Devin, then `/mcp`. | Assume changing env vars mid-session will register MCP. |
 | `/jfrog:jfrog-init` stopped at CLI/auth | Follow the skill prompt, then **re-run `/jfrog:jfrog-init`**. | Skip init and only export env vars. |
-| Host placeholder unresolved | Set `JFROG_PLATFORM_URL` before starting Devin, restart, re-run init. | Change the variable after Devin is already running. |
+| Host placeholder unresolved | On your computer, set `JFROG_PLATFORM_URL` before starting Devin, restart, re-run init. In a cloud session, enter the host in the Connect form and start a new session. | Change the variable after Devin is already running. |
 
 ## Agent Package Resolution (Preview)
 
