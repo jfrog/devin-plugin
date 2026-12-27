@@ -24,7 +24,7 @@ Skill content is vendored under `skills/` — see [VENDOR.md](VENDOR.md).
 
 ## JFrog MCP
 
-The plugin registers this MCP server (declared in `mcp.json` and referenced from `.devin-plugin/plugin.json`):
+The plugin registers this MCP server (declared in `mcp.json` and referenced from `.devin-plugin/plugin.json`; shown here without its `X-Agent-Plugin` header):
 
 ```json
 {
@@ -37,6 +37,7 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 }
 ```
 
+- When the plugin calls the JFrog MCP server, it adds an `X-Agent-Plugin` header with the name of your coding agent.
 - Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin. When the plugin is installed for a whole organization, `"tokenScope": "user"` sets the default access to each member signing in with their own JFrog account.
 - **Devin CLI / Devin Local:** set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin so `${JFROG_PLATFORM_URL}` resolves. On first use, authenticate if prompted, or run: `devin mcp login jfrog`
 - **Devin cloud sessions:** enter the same host in the Connect form of the plugin's MCP server in Devin, then sign in. A session secret with the same name is not used.
@@ -164,6 +165,10 @@ send them.
 **Turn it off.** Set any one of `JF_AGENT_TELEMETRY_DISABLE=1`, `DO_NOT_TRACK=1`, or
 `"telemetry": { "enabled": false }` in `~/.jfrog/agents-conf.json`. With telemetry off, no
 install or usage event is sent and no background process starts.
+
+**The MCP request header isn't telemetry.** When the plugin calls the JFrog MCP server, it adds
+`X-Agent-Plugin: devin` to name this coding agent. The header carries no prompts, code, file
+paths, usernames or tokens, and the switches above don't remove it.
 
 Full details: [Plugin telemetry](docs/plugin-telemetry.md).
 
