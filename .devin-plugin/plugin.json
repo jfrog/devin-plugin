@@ -1,16 +1,15 @@
 {
   "name": "jfrog",
   "displayName": "JFrog Platform",
-  "version": "0.3.23",
+  "version": "0.3.24",
   "description": "Manage artifacts, check packages for security risks, and install dependencies through your own JFrog Artifactory",
   "shortDescription": "Artifacts and software supply chain",
   "setup": {
     "notice": "Enter only your JFrog Platform host, for example mycompany.jfrog.io. The skills and package routing also need Node.js 20 or later and the JFrog CLI on the machine where Devin runs.",
     "steps": [
       "Ask your JFrog Platform admin to enable the JFrog MCP Server",
-      "Install Node.js 20 or later and the JFrog CLI on your computer, or add them to your Devin environment for cloud sessions",
-      "Add your JFrog Platform to the JFrog CLI with jf config add",
-      "Start a new session and run /jfrog:jfrog-init to check the setup"
+      "For Devin CLI or Devin Local, install Node.js 20 or later, start a new session and run /jfrog:jfrog-init. It offers to install the JFrog CLI, signs you in and checks the setup",
+      "For cloud sessions, add Node.js 20 or later, the JFrog CLI and a non-interactive jf config add to your Devin environment blueprint. Use a token with limited access, stored as a secret"
     ]
   },
   "author": {
