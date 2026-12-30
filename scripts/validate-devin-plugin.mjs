@@ -136,6 +136,13 @@ async function validateHooks(pluginDir) {
   }
 }
 
+async function validateLogo(pluginDir, logo) {
+  if (logo === undefined || /^https?:\/\//.test(logo)) return;
+  if (!(await pathExists(path.join(pluginDir, String(logo))))) {
+    addError(`"logo" in plugin.json points to a missing file: ${logo}`);
+  }
+}
+
 // The jfrog MCP entry marks its calls with one fixed header, so the JFrog MCP
 // server can tell them from hand-added entries. Never change the value: the
 // JFrog MCP server would count it as "other".
@@ -165,6 +172,7 @@ async function main() {
 
   await validateSkills(repoRoot, pluginName);
   await validateHooks(repoRoot);
+  await validateLogo(repoRoot, pluginManifest.logo);
   await validateMcpHeader(repoRoot);
 
   summarizeAndExit();
