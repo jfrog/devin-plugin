@@ -9,8 +9,8 @@
     "steps": [
       "Ask your JFrog Platform admin to enable the JFrog MCP Server",
       "Install Node.js 20 or later and the JFrog CLI on your computer, or add them to your Devin environment for cloud sessions",
-      "Add your JFrog Platform to the JFrog CLI with `jf config add`",
-      "Start a new session and run `/jfrog:jfrog-init` to check the setup"
+      "Add your JFrog Platform to the JFrog CLI with jf config add",
+      "Start a new session and run /jfrog:jfrog-init to check the setup"
     ]
   },
   "author": {
