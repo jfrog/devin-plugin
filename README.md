@@ -30,16 +30,15 @@ The plugin registers this MCP server (declared in `mcp.json` and referenced from
 {
   "mcpServers": {
     "jfrog": {
-      "url": "https://${JFROG_PLATFORM_URL}/mcp",
-      "tokenScope": "user"
+      "url": "https://${env:JFROG_PLATFORM_URL}/mcp"
     }
   }
 }
 ```
 
 - When the plugin calls the JFrog MCP server, it adds an `X-Agent-Plugin` header with the name of your coding agent.
-- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin. When the plugin is installed for a whole organization, `"tokenScope": "user"` sets the default access to each member signing in with their own JFrog account.
-- **Devin CLI / Devin Local:** set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin so `${JFROG_PLATFORM_URL}` resolves. On first use, authenticate if prompted, or run: `devin mcp login jfrog`
+- Auth is **OAuth** against your JFrog Platform — no access token is stored in the plugin.
+- **Devin CLI / Devin Local:** set `JFROG_PLATFORM_URL` (host only, for example `mycompany.jfrog.io`) in the environment that launches Devin so `${env:JFROG_PLATFORM_URL}` resolves. On first use, authenticate if prompted, or run: `devin mcp login jfrog`
 - **Devin cloud sessions:** switch to a workspace, open the plugin's `jfrog` MCP server, enter the same host in the **Server URL** box, then sign in. A session secret with the same name is not used.
 - A JFrog Platform admin must enable the JFrog MCP Server first.
 - Plugin MCP tools are available in-session; they may not appear in the MCP settings UI yet.
@@ -70,7 +69,7 @@ Restart Devin afterwards so the MCP entry reloads.
 
 On your computer, `JFROG_PLATFORM_URL` must be set in the environment that launches
 Devin **before** you start the session, because `mcp.json` resolves
-`${JFROG_PLATFORM_URL}` at launch. Setting it mid-session, or setting other
+`${env:JFROG_PLATFORM_URL}` at launch. Setting it mid-session, or setting other
 JFrog variables afterwards, does not repair a failed initialization — fix the
 reported step and re-run `/jfrog:jfrog-init`.
 

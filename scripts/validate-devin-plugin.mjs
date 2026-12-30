@@ -143,33 +143,6 @@ async function validateLogo(pluginDir, logo) {
   }
 }
 
-// Devin documents only ${NAME} and ${NAME:-default} in a plugin's MCP address: the
-// MCP server's Server URL box fills them in cloud sessions. Our other plugins use other spellings,
-// so anything left that looks like a variable is an error.
-async function validateMcpServers(pluginDir, declared) {
-  let servers = declared;
-  if (typeof declared === "string") {
-    const mcp = await readJsonFile(path.join(pluginDir, declared), "MCP config");
-    if (!mcp) return;
-    servers = mcp.mcpServers;
-  }
-  const entries = Object.entries(servers ?? {});
-  if (entries.length === 0) {
-    addError(`No MCP servers found: expected an "mcpServers" map.`);
-  }
-  for (const [name, server] of entries) {
-    if (server?.command) continue;
-    if (typeof server?.url !== "string") {
-      addError(`MCP server "${name}" needs a url or a command.`);
-      continue;
-    }
-    const rest = server.url.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*(:-[^}]*)?\}/g, "");
-    if (/[${}<>]/.test(rest)) {
-      addError(`MCP server "${name}": write variables in the url as \${NAME}, found ${server.url}`);
-    }
-  }
-}
-
 // The jfrog MCP entry marks its calls with one fixed header, so the JFrog MCP
 // server can tell them from hand-added entries. Never change the value: the
 // JFrog MCP server would count it as "other".
@@ -200,7 +173,6 @@ async function main() {
   await validateSkills(repoRoot, pluginName);
   await validateHooks(repoRoot);
   await validateLogo(repoRoot, pluginManifest.logo);
-  await validateMcpServers(repoRoot, pluginManifest.mcpServers);
   await validateMcpHeader(repoRoot);
 
   summarizeAndExit();

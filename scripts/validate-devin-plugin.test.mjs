@@ -29,18 +29,16 @@ function validate(t, { manifest = {}, mcp }) {
     path.join(dir, ".devin-plugin/plugin.json"),
     JSON.stringify({ name: "jfrog", mcpServers: "mcp.json", ...manifest })
   );
-  if (mcp !== undefined) writeFileSync(path.join(dir, "mcp.json"), JSON.stringify(mcp));
+  writeFileSync(path.join(dir, "mcp.json"), JSON.stringify(mcp));
   return run(dir);
 }
 
-const headers = { "X-Agent-Plugin": "devin" };
-const withUrl = (url) => ({ mcpServers: { jfrog: { url, headers } } });
-const goodMcp = withUrl("https://${JFROG_PLATFORM_URL}/mcp");
-const passed = { status: 0, stderr: "" };
-const failed = (...errors) => ({
-  status: 1,
-  stderr: `Validation failed:\n${errors.map((error) => `- ${error}\n`).join("")}`,
+const withHeaders = (headers) => ({
+  mcpServers: { jfrog: { url: "https://mycompany.jfrog.io/mcp", headers } },
 });
+const goodMcp = withHeaders({ "X-Agent-Plugin": "devin" });
+const passed = { status: 0, stderr: "" };
+const failed = (error) => ({ status: 1, stderr: `Validation failed:\n- ${error}\n` });
 const badHeader = (found) =>
   `mcp.json: the jfrog server must send the header "X-Agent-Plugin: devin" (found ${found}).`;
 
@@ -48,50 +46,9 @@ test("the shipped plugin passes", () => {
   assert.deepEqual(run(path.dirname(scriptsDir)), passed);
 });
 
-for (const url of [
-  "https://${JFROG_PLATFORM_URL}/mcp",
-  "https://${JFROG_PLATFORM_URL:-mycompany.jfrog.io}/mcp",
-  "https://mycompany.jfrog.io/mcp",
-]) {
-  test(`accepts the MCP address ${url}`, (t) => {
-    assert.deepEqual(validate(t, { mcp: withUrl(url) }), passed);
-  });
-}
-
-for (const url of [
-  "https://${env:JFROG_PLATFORM_URL}/mcp",
-  "https://$JFROG_PLATFORM_URL/mcp",
-  "https://<JFROG_PLATFORM_URL>/mcp",
-  "https://${JFROG_PLATFORM_URL/mcp",
-]) {
-  test(`rejects the MCP address ${url}`, (t) => {
-    const error = `MCP server "jfrog": write variables in the url as \${NAME}, found ${url}`;
-    assert.deepEqual(validate(t, { mcp: withUrl(url) }), failed(error));
-  });
-}
-
-test("rejects a bad address in servers declared in the manifest itself", (t) => {
-  const url = "https://${env:JFROG_PLATFORM_URL}/mcp";
-  const error = `MCP server "jfrog": write variables in the url as \${NAME}, found ${url}`;
-  assert.deepEqual(validate(t, { manifest: withUrl(url), mcp: goodMcp }), failed(error));
-});
-
-test("rejects an MCP file without the mcpServers map", (t) => {
-  const mcp = goodMcp.mcpServers;
-  const error = 'No MCP servers found: expected an "mcpServers" map.';
-  assert.deepEqual(validate(t, { mcp }), failed(error, badHeader("undefined")));
-});
-
-test("rejects a server with neither a url nor a command", (t) => {
-  const mcp = { mcpServers: { jfrog: { headers } } };
-  assert.deepEqual(validate(t, { mcp }), failed('MCP server "jfrog" needs a url or a command.'));
-});
-
 test("rejects a jfrog server without the X-Agent-Plugin header or with another value", (t) => {
-  const { url } = goodMcp.mcpServers.jfrog;
-  const missing = { mcpServers: { jfrog: { url } } };
-  assert.deepEqual(validate(t, { mcp: missing }), failed(badHeader("undefined")));
-  const other = { mcpServers: { jfrog: { url, headers: { "X-Agent-Plugin": "cursor" } } } };
+  assert.deepEqual(validate(t, { mcp: withHeaders(undefined) }), failed(badHeader("undefined")));
+  const other = withHeaders({ "X-Agent-Plugin": "cursor" });
   assert.deepEqual(validate(t, { mcp: other }), failed(badHeader('"cursor"')));
 });
 

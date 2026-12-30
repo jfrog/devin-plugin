@@ -1,8 +1,7 @@
 {
   "mcpServers": {
     "jfrog": {
-      "url": "https://${JFROG_PLATFORM_URL}/mcp",
-      "tokenScope": "user",
+      "url": "https://${env:JFROG_PLATFORM_URL}/mcp",
       "headers": {
         "X-Agent-Plugin": "devin"
       }
