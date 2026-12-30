@@ -144,7 +144,7 @@ async function validateLogo(pluginDir, logo) {
 }
 
 // Devin documents only ${NAME} and ${NAME:-default} in a plugin's MCP address: the
-// Connect form fills them in cloud sessions. Our other plugins use other spellings,
+// MCP server's Server URL box fills them in cloud sessions. Our other plugins use other spellings,
 // so anything left that looks like a variable is an error.
 async function validateMcpServers(pluginDir, declared) {
   let servers = declared;

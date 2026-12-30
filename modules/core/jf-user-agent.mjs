@@ -20,7 +20,7 @@ import { spawnJfSync } from "./jf-process.mjs";
 // Plugin sync stamps this literal with the release semver (jfrog-sync-modules.py
 // stamp). Only `modules/` is vendored, so nothing outside this tree is readable
 // at runtime. Unstamped trees (this repo, local dev) report 0.0.0.
-const PKG_VERSION = "0.28.0";
+const PKG_VERSION = "0.32.0";
 
 /** Hooks release semver stamped at plugin sync ("0.0.0" when unstamped). */
 export function hooksPackageVersion() {
@@ -93,7 +93,7 @@ const IDE_CLIENT = {
 // VSCODE_* names verbatim, so forks must resolve before anything says "vscode".
 // Mirrors detectClient in jfrog-cli-core so both layers agree on the wire value.
 const ASKPASS_ENV_VARS = ["VSCODE_GIT_ASKPASS_MAIN", "VSCODE_GIT_ASKPASS_NODE"];
-const COPILOT_VSCODE_PLUGIN_ALIAS = "github_copilot_vscode_agent";
+const COPILOT_VSCODE_PLUGIN_ALIAS = "github-copilot-vscode-agent";
 
 const TERMINAL_NAME_ALIASES = {
   "iterm.app": "iterm",
@@ -150,11 +150,15 @@ function foldAgentName(raw) {
   return i >= 0 ? name.slice(0, i) : name;
 }
 
+// Same rule as skills `knownAgentKey`, for the one name hooks need: hyphens and
+// underscores are equal and "_<digit>…" is dropped. Other values stay whole.
+function isCopilotVSCodeName(raw) {
+  const name = foldAgentName(raw).replace(/_[0-9].*$/s, "");
+  return name.replaceAll("_", "-") === COPILOT_VSCODE_PLUGIN_ALIAS;
+}
+
 function isCopilotVSCodePluginAlias(env) {
-  return (
-    foldAgentName(env.AI_AGENT) === COPILOT_VSCODE_PLUGIN_ALIAS ||
-    foldAgentName(env.AGENT) === COPILOT_VSCODE_PLUGIN_ALIAS
-  );
+  return isCopilotVSCodeName(env.AI_AGENT) || isCopilotVSCodeName(env.AGENT);
 }
 
 function canonicalTerminalName(raw) {

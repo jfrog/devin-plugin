@@ -1,7 +1,7 @@
 {
   "name": "jfrog",
   "displayName": "JFrog Platform",
-  "version": "0.3.21",
+  "version": "0.3.23",
   "description": "Manage artifacts, check packages for security risks, and install dependencies through your own JFrog Artifactory",
   "shortDescription": "Artifacts and software supply chain",
   "setup": {
